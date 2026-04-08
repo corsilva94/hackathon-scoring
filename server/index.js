@@ -131,6 +131,11 @@ io.on('connection', (socket) => {
     cb({ success: true });
   });
 
+  socket.on('admin:getResults', ({ password }, cb) => {
+    if (password !== ADMIN_PASSWORD) return cb({ error: 'Invalid password' });
+    cb({ success: true, results: computeResults() });
+  });
+
   socket.on('admin:reveal', ({ password }, cb) => {
     if (password !== ADMIN_PASSWORD) return cb({ error: 'Invalid password' });
     state.resultsRevealed = true;

@@ -20,6 +20,8 @@ export default function AdminPage() {
 
   const [actionLoading, setActionLoading] = useState('');
   const [actionError, setActionError] = useState('');
+  const [previewResults, setPreviewResults] = useState(null);
+  const [loadingPreview, setLoadingPreview] = useState(false);
 
   useEffect(() => {
     socket.on('state:sync', (state) => {
@@ -287,33 +289,63 @@ export default function AdminPage() {
         {/* Results Section */}
         <div className="bg-gray-900 rounded-xl border border-gray-800 mb-5 p-4">
           <h2 className="font-semibold text-white mb-3">Results</h2>
-          {resultsRevealed ? (
-            <div className="space-y-3">
-              <div className="flex items-center gap-2 text-green-400 text-sm">
-                <span>Results are live — all participants can see the leaderboard.</span>
-              </div>
+          <div className="space-y-2">
+            {!resultsRevealed && (
               <button
-                onClick={hideResults}
-                className="w-full bg-gray-700 hover:bg-gray-600 text-white py-2.5 rounded-lg font-medium transition-colors text-sm"
+                onClick={() => {
+                  setLoadingPreview(true);
+                  socket.emit('admin:getResults', { password }, (res) => {
+                    setLoadingPreview(false);
+                    if (res?.error) setActionError(res.error);
+                    else setPreviewResults(res.results);
+                  });
+                }}
+                disabled={loadingPreview}
+                className="w-full bg-gray-700 hover:bg-gray-600 disabled:opacity-50 text-white py-2.5 rounded-lg font-medium transition-colors text-sm"
               >
-                Hide Results
+                {loadingPreview ? 'Loading...' : 'Preview Scores (admin only)'}
               </button>
-            </div>
-          ) : (
-            <button
-              onClick={revealResults}
-              className="w-full bg-gradient-to-r from-yellow-600 to-orange-600 hover:from-yellow-500 hover:to-orange-500 text-white py-3 rounded-xl font-bold text-lg transition-all"
-            >
-              Reveal Results
-            </button>
-          )}
+            )}
+            {resultsRevealed ? (
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 text-green-400 text-sm">
+                  <span>Results are live — all participants can see the leaderboard.</span>
+                </div>
+                <button
+                  onClick={hideResults}
+                  className="w-full bg-gray-700 hover:bg-gray-600 text-white py-2.5 rounded-lg font-medium transition-colors text-sm"
+                >
+                  Hide Results
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={revealResults}
+                className="w-full bg-gradient-to-r from-yellow-600 to-orange-600 hover:from-yellow-500 hover:to-orange-500 text-white py-3 rounded-xl font-bold text-lg transition-all"
+              >
+                Reveal Results
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Results Preview for Admin */}
-        {results && results.length > 0 && (
+        {(previewResults || results) && (previewResults || results).length > 0 && (
           <div className="mb-5">
-            <h2 className="font-semibold text-white mb-3 px-1">Preview</h2>
-            <ResultsPage results={results} />
+            <div className="flex items-center justify-between mb-3 px-1">
+              <h2 className="font-semibold text-white">
+                {resultsRevealed ? 'Live Results' : 'Score Preview (only you can see this)'}
+              </h2>
+              {!resultsRevealed && previewResults && (
+                <button
+                  onClick={() => setPreviewResults(null)}
+                  className="text-gray-500 hover:text-gray-300 text-xs transition-colors"
+                >
+                  Hide
+                </button>
+              )}
+            </div>
+            <ResultsPage results={previewResults || results} />
           </div>
         )}
 
